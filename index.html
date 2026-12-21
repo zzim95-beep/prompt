@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PCTF 프롬프트 분석기</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f5f4f1,#0f1013);--card:light-dark(#fff,#191a1f);--ink:light-dark(#16171c,#ecebe7);--mute:light-dark(#5c5f67,#a4a7ae);--line:light-dark(#e2e0db,#2c2e35);--band:#16171c;--acc:#e8452c;
+--P:light-dark(#2f4fd0,#8aa2ff);--T:light-dark(#d23a20,#ff8a73);--C:light-dark(#a86f00,#f3c04a);--F:light-dark(#0b7f73,#4fd1c1);--O:light-dark(#7b7e86,#9a9da5);
+--Pb:light-dark(#e3e9ff,#1e284f);--Tb:light-dark(#ffe3dc,#47201a);--Cb:light-dark(#fff0c7,#3f300c);--Fb:light-dark(#d5f2ee,#0f3633);--Ob:light-dark(#ececee,#26282e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Pretendard Variable",Pretendard,system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all}
+h1,h2,h3{margin:0;line-height:1.2}button,input,textarea{font:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px}
+.btn{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 16px;font-weight:600;cursor:pointer}
+.btn:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--P);outline-offset:2px}
+.btn.main{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.btn:disabled{opacity:.5;cursor:wait}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header{background:var(--band);color:#f4f2ee;padding:40px 0 44px}
+header .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:32px;align-items:center}
+header p.k{margin:0 0 10px;color:#b9bcc4;font-size:15px}
+header h1{font-size:clamp(34px,5vw,52px);font-weight:800;letter-spacing:-.02em;line-height:1.05}
+header p.d{margin:14px 0 0;color:#cfd1d6;max-width:34em}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.tile{border-radius:14px;padding:16px 12px 14px;color:#fff;aspect-ratio:1/1.15;display:flex;flex-direction:column;justify-content:space-between}
+.tile b{font-size:clamp(40px,6vw,64px);line-height:1;font-weight:800}
+.tile span{font-size:14px;line-height:1.3}.tile small{display:block;opacity:.85;font-size:13px}
+@media(max-width:760px){header .wrap{grid-template-columns:1fr}header{padding:28px 0 30px}.tile{aspect-ratio:auto;gap:18px}}
+</style>
+<header><div class="wrap">
+  <div>
+    <p class="k">고등학생 프롬프트 수업 · PCTF 4요소 분석</p>
+    <h1>프롬프트 분석기</h1>
+    <p class="d">내가 쓴 프롬프트에 역할(Persona), 작업(Task), 배경(Context), 형식(Format)이 얼마나 잘 들어 있는지 확인하고, 더 좋은 프롬프트로 고쳐 봐요.</p>
+  </div>
+  <div class="tiles">
+    <div class="tile" style="background:#2f4fd0"><b>P</b><span>Persona<small>누구로서?</small></span></div>
+    <div class="tile" style="background:#d23a20"><b>T</b><span>Task<small>무엇을?</small></span></div>
+    <div class="tile" style="background:#b97a00"><b>C</b><span>Context<small>왜, 누구에게?</small></span></div>
+    <div class="tile" style="background:#0b7f73"><b>F</b><span>Format<small>어떤 모양으로?</small></span></div>
+  </div>
+</div></header>
+
+<style>
+main{padding:28px 0 56px}
+.in{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;align-items:start}
+label{display:block;font-weight:700;font-size:15px;margin-bottom:6px}
+.who{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:12px;margin-bottom:18px}
+input,textarea{width:100%;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 14px}
+textarea{min-height:200px;resize:vertical;line-height:1.65}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ex{margin:12px 0 18px}.ex span{font-size:14px;color:var(--mute);margin-right:4px}
+.chip{min-height:36px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);padding:0 14px;font-size:14px;cursor:pointer}
+.go{width:100%;min-height:54px;font-size:17px}
+.note{font-size:14px;color:var(--mute);margin:10px 0 0}
+#err{color:var(--T);font-weight:600;font-size:15px;margin:10px 0 0}
+.guide h2{font-size:19px;margin-bottom:14px}
+.guide ol{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.guide li{display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px}
+.guide i{font-style:normal;width:36px;height:36px;border-radius:9px;display:grid;place-items:center;color:#fff;font-weight:800}
+.guide b{display:block;font-size:15px}.guide p{margin:2px 0 0;font-size:14px;color:var(--mute)}
+.guide q{display:block;margin-top:4px;font-size:14px;color:var(--ink);quotes:none}
+@media(max-width:860px){.in{grid-template-columns:1fr}}
+@media(max-width:460px){.who{grid-template-columns:1fr}.card{padding:18px}}
+</style>
+<main class="wrap">
+<section id="vIn" class="in">
+  <form id="form" class="card">
+    <div class="who">
+      <div><label for="sid">학번</label><input id="sid" inputmode="numeric" placeholder="예: 20216" autocomplete="off"></div>
+      <div><label for="sname">이름</label><input id="sname" placeholder="예: 홍길동" autocomplete="off"></div>
+    </div>
+    <label for="prompt">내 프롬프트</label>
+    <textarea id="prompt" placeholder="예: 당신은 역사 교사입니다. 고대 로마의 정치 구조에 대해 고등학교 1학년이 이해할 수 있는 수준으로 5가지 핵심 요소를 bullet point로 요약해 주세요."></textarea>
+    <div class="row ex"><span>예시 넣어 보기</span>
+      <button type="button" class="chip" data-ex="0">짧은 프롬프트</button>
+      <button type="button" class="chip" data-ex="1">보통 프롬프트</button>
+      <button type="button" class="chip" data-ex="2">잘 쓴 프롬프트</button>
+    </div>
+    <button id="go" class="btn main go" type="submit">프롬프트 분석하기</button>
+    <p id="err" role="alert"></p>
+    <p class="note" id="mode"></p>
+
+  </form>
+  <aside class="card guide">
+    <h2>좋은 프롬프트의 4요소</h2>
+    <ol>
+      <li><i style="background:#2f4fd0">P</i><div><b>Persona · 역할</b><p>AI에게 어떤 전문가가 되어 달라고 할까요?</p><q>“당신은 10년 차 과학 교사입니다.”</q></div></li>
+      <li><i style="background:#d23a20">T</i><div><b>Task · 작업</b><p>AI가 해야 할 일을 분명한 동사로 말해요.</p><q>“광합성 과정을 설명해 주세요.”</q></div></li>
+      <li><i style="background:#b97a00">C</i><div><b>Context · 배경</b><p>왜 필요한지, 누가 읽는지, 어떤 수준인지 알려 줘요.</p><q>“다음 주 발표에서 중학생에게 보여 줄 자료예요.”</q></div></li>
+      <li><i style="background:#0b7f73">F</i><div><b>Format · 형식</b><p>결과물의 모양, 분량, 말투를 정해요.</p><q>“표 하나와 3줄 요약으로 정리해 주세요.”</q></div></li>
+    </ol>
+  </aside>
+</section>
+
+<style>
+#vOut[hidden],#vIn[hidden]{display:none}
+#vOut{display:grid;gap:18px}
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
+.top h2{font-size:clamp(24px,3vw,32px);font-weight:800}
+.meta{color:var(--mute);font-size:15px;margin-top:4px}.meta b{color:var(--ink)}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--Ob);color:var(--mute);margin-left:6px;vertical-align:2px}
+h3{font-size:18px;font-weight:800;margin-bottom:14px}
+.scan{font-size:18px;line-height:2.1;padding:18px 20px;border-radius:12px;background:var(--bg);white-space:pre-wrap}
+.scan span{border-radius:6px;padding:3px 4px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;font-size:14px;color:var(--mute)}
+.legend span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;background:var(--c);vertical-align:-1px}
+.sc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.s{display:flex;flex-direction:column;gap:8px}
+.s .h{display:flex;align-items:center;gap:10px;font-weight:700}
+.s .h i{font-style:normal;width:32px;height:32px;border-radius:8px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px}
+.s .n{font-size:44px;font-weight:800;line-height:1}.s .n small{font-size:16px;color:var(--mute);font-weight:600;margin-left:3px}
+.bar{height:8px;border-radius:99px;background:var(--Ob);overflow:hidden}.bar div{height:100%;border-radius:99px;transition:width .8s}
+.s p{margin:0;font-size:15px;color:var(--mute)}
+.sum{display:grid;grid-template-columns:auto minmax(0,1fr);gap:28px;align-items:center}
+.ring{position:relative;width:150px;height:150px;display:grid;place-items:center}
+.ring canvas{position:absolute;inset:0;width:150px;height:150px}
+.ring div{position:relative;text-align:center}
+.ring b{font-size:46px;font-weight:800;line-height:1}.ring small{display:block;color:var(--mute);font-size:14px}
+.grade{font-weight:800;color:var(--acc);font-size:15px}
+.sum p{margin:6px 0 0;font-size:17px}
+.tips{margin:14px 0 0;padding-left:20px}.tips li{margin:4px 0}
+.better{border:2px solid var(--ink)}
+.better .txt{font-size:17px;line-height:1.8;padding:18px 20px;border-radius:12px;background:var(--bg);white-space:pre-wrap}
+.acts{margin-top:14px}
+@media(max-width:900px){.sc{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.sum{grid-template-columns:1fr;justify-items:start}.scan{font-size:16px}.s .n{font-size:36px}}
+</style>
+<section id="vOut" hidden aria-live="polite">
+  <div class="top">
+    <div><h2>프롬프트 분석 리포트<span class="tag" id="rTag">AI 분석</span></h2>
+      <div class="meta"><b id="rWho"></b> · <span id="rTime"></span></div></div>
+    <div class="row"><button class="btn" id="saveImg" type="button">이미지 저장</button><button class="btn" id="copyAll" type="button">결과 복사</button><button class="btn main" id="back" type="button">새 프롬프트 분석</button></div>
+  </div>
+
+  <div class="card">
+    <h3>요소별 색으로 다시 읽기</h3>
+    <div class="scan" id="rScan"></div>
+    <div class="legend">
+      <span style="--c:var(--P)">Persona 역할</span><span style="--c:var(--T)">Task 작업</span><span style="--c:var(--C)">Context 배경</span><span style="--c:var(--F)">Format 형식</span><span style="--c:var(--O)">기타</span>
+    </div>
+  </div>
+
+  <div class="sc" id="rScores"></div>
+
+  <div class="card sum">
+    <div class="ring"><canvas id="rRing" width="300" height="300" aria-hidden="true"></canvas><div><span><b id="rTotal">0</b><small>/ 100점</small></span></div></div>
+    <div><h3 style="margin-bottom:0">종합 의견 <span class="grade" id="rGrade"></span></h3>
+      <p id="rSummary"></p>
+      <ul class="tips" id="rTips"></ul></div>
+  </div>
+
+  <div class="card better">
+    <h3>프롬프트 코치의 업그레이드 제안</h3>
+    <div class="txt" id="rBetter"></div>
+    <div class="row acts"><button class="btn" id="copyBetter" type="button">개선 예시 복사</button><button class="btn" id="useBetter" type="button">이 예시를 참고해 다시 쓰기</button></div>
+  </div>
+</section>
+</main>
+
+<script>
+/* ★★★ 선생님 설정 ★★★
+   Apps Script를 배포하고 받은 '웹 앱 URL'을 아래 따옴표 안에 붙여 넣으세요.
+   비워 두면 AI 없이 간이 분석으로 작동해요. */
+window.PCTF_API_URL = 'https://script.google.com/macros/s/AKfycbxkSFGTnOEpo6RPMNbkCBbzJCS8p0pRQ8v5wJW9mJE4Rbe698Y4aG9-ckwZcGASMF4K/exec';
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const K=['P','T','C','F'];
+const EN={P:'Persona',T:'Task',C:'Context',F:'Format',O:'기타'};
+const KO={P:'역할',T:'작업',C:'배경',F:'형식',O:'기타'};
+const TILE={P:'#2f4fd0',T:'#d23a20',C:'#b97a00',F:'#0b7f73'};
+const EX=[
+ '로마에 대해 알려줘',
+ '나는 학생이야 집에서 공부를 해야 하는데 공부를 열심히 하는 동기부여 영상을 하나의 HTML 파일로 완성된 코드로 보여줘.',
+ '당신은 고등학생 진로 상담 전문가입니다. 저는 고등학교 2학년이고, 데이터 과학자라는 직업에 관심이 생겼지만 어떤 준비를 해야 할지 잘 모릅니다. 고2 학생이 지금부터 할 수 있는 준비 방법을 추천해 주세요. 학년별 계획을 표로 정리하고, 마지막에 오늘 바로 시작할 수 있는 일 3가지를 한 줄씩 덧붙여 주세요.'
+];
+let last=null;
+const API=String(window.PCTF_API_URL||'').trim();
+$('mode').textContent=API?'AI 분석 모드: AI가 문장 하나하나를 읽고 4요소로 나눠 분석해요. 10~20초 정도 걸려요.':'간이 분석 모드: 키워드로 4요소를 찾아 바로 분석해요.';
+async function callAI(text){
+ const res=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({text})});
+ const d=await res.json();
+ if(!d||!d.ok){const e=new Error(d&&d.error||'fail');e.status=/\b429\b/.test(String(d&&d.error))?429:0;throw e}
+ return d.result;
+}
+
+try{const s=JSON.parse(localStorage.getItem('pctf-who')||'{}');if(s.id&&!$('sid').value)$('sid').value=s.id;if(s.name&&!$('sname').value)$('sname').value=s.name}catch(e){}
+
+document.querySelectorAll('[data-ex]').forEach(b=>b.addEventListener('click',()=>{$('prompt').value=EX[+b.dataset.ex];$('prompt').dispatchEvent(new Event('input',{bubbles:true}));$('prompt').focus()}));
+
+
+
+const clamp=n=>Math.max(0,Math.min(100,Math.round(+n||0)));
+function align(segs,text){
+ if(!Array.isArray(segs))return [{text,type:'O'}];
+ const ok=t=>['P','T','C','F','O'].includes(t)?t:'O';
+ const clean=segs.filter(s=>s&&typeof s.text==='string'&&s.text.length).map(s=>({text:s.text,type:ok(String(s.type).toUpperCase().trim()[0])}));
+ if(clean.map(s=>s.text).join('')===text)return clean;
+ const out=[];let cur=0;
+ for(const s of clean){const i=text.indexOf(s.text,cur);if(i<0)continue;if(i>cur)out.push({text:text.slice(cur,i),type:'O'});out.push({text:s.text,type:s.type});cur=i+s.text.length}
+ if(cur<text.length)out.push({text:text.slice(cur),type:'O'});
+ return out;
+}
+function normalize(r,text){
+ if(!r||typeof r!=='object'||!r.scores)throw new Error('bad');
+ const scores={};
+ for(const k of K){const v=r.scores[k]||{};scores[k]={score:clamp(v.score),comment:String(v.comment||'')}}
+ return {segments:align(r.segments,text),scores,summary:String(r.summary||''),tips:Array.isArray(r.tips)?r.tips.map(String).slice(0,4):[],improved:String(r.improved||'')};
+}
+
+/* AI를 쓸 수 없을 때를 위한 간이 분석 (규칙 기반) */
+const RX={
+ P:/(당신은|너는|넌\s|역할|전문가|선생님|교사|교수|작가|코치|컨설턴트|상담사|개발자|디자이너|기자|로서|처럼 행동)/,
+ F:/(표로|표 형식|목록|bullet|불릿|글머리|개조식|번호|단계별|문단|\d+\s*(가지|개|줄|문장|자|단어|단락)|html|코드|json|마크다운|형식|형태|양식|분량|이내|말투|어조|반말|존댓말|제목|슬라이드|에세이|보고서|포스터|파일)/i,
+ C:/(나는|저는|내가|제가|우리|때문|위해|위한|목적|대상|수준|상황|중학생|고등학생|초등학생|학생|수업|과제|발표|시험|이해할 수|처음|초보|배경|조건|집에서|학교에서|해야 하는데|하고 싶)/,
+ T:/(해\s?줘|해\s?주세요|하세요|해라|작성|요약|설명|만들|정리|분석|비교|추천|번역|알려|써\s?줘|보여|찾아|계획|제안|평가|고쳐|수정)/
+};
+function local(text){
+ const parts=text.split(/(?<=[.!?\n,])|(?<=(?:이야|이에요|입니다|인데|는데|해서|니까|므로)\s)/).filter(s=>s.length);
+ const segs=[];
+ for(const p of parts){
+  let type='O';for(const k of ['P','F','C','T'])if(RX[k].test(p)){type=k;break}
+  const m=p.match(RX.T);
+  if(type!=='T'&&type!=='O'&&m&&m.index>0){const cut=p.lastIndexOf(' ',m.index)+1;if(cut>0){segs.push({text:p.slice(0,cut),type},{text:p.slice(cut),type:'T'});continue}}
+  segs.push({text:p,type});
+ }
+ const M={P:'AI에게 맡긴 역할',T:'요청한 작업',C:'배경이나 대상',F:'결과물 형식'};
+ const scores={};
+ for(const k of K){
+  const hits=(text.match(new RegExp(RX[k].source,'gi'))||[]).length;
+  const len=segs.filter(s=>s.type===k).reduce((a,s)=>a+s.text.length,0);
+  const sc=hits?Math.min(88,42+hits*10+Math.min(20,Math.floor(len/4))):15;
+  scores[k]={score:sc,comment:hits?(sc>=75?`${M[k]}이 잘 드러나 있어요.`:`${M[k]}은 있지만 조금 더 구체적으로 쓰면 좋아요.`):`${M[k]}이 보이지 않아요. 한 문장 추가해 보세요.`};
+ }
+ const miss=K.filter(k=>scores[k].score<50).map(k=>EN[k]);
+ return {segments:segs,scores,
+  summary:miss.length?`${miss.join(', ')} 요소를 보완하면 훨씬 좋은 답을 받을 수 있어요.`:'4요소가 모두 들어 있어요. 각 요소를 조금 더 구체적으로 다듬어 보세요.',
+  tips:['“당신은 ○○ 전문가입니다.”로 역할을 먼저 정해 보세요.','누가 읽을지, 어떤 수준인지 배경을 한 문장 넣어 보세요.','표, 목록, 글자 수처럼 결과물의 모양을 정해 보세요.'],
+  improved:`당신은 [이 주제의 전문가]입니다. 저는 [나의 상황과 목적]입니다. [대상]이 이해할 수 있는 수준으로 [하고 싶은 작업]을 해 주세요. 결과는 [표·목록·분량 등 원하는 형식]으로 정리해 주세요.`};
+}
+
+const grade=t=>t>=90?'아주 훌륭해요':t>=75?'잘 썼어요':t>=60?'조금만 더 다듬어요':t>=40?'요소를 더 채워요':'처음부터 함께 고쳐 봐요';
+const pad=n=>String(n).padStart(2,'0');
+function now(){const d=new Date();return `${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`}
+
+function render(r,text,mode,who){
+ last={r,text,who,time:now(),mode};
+ $('rTag').textContent=mode==='ai'?'AI 분석':'간이 분석';
+ $('rWho').textContent=who;$('rTime').textContent=last.time;
+ const scan=$('rScan');scan.textContent='';
+ for(const s of r.segments){const e=document.createElement('span');e.textContent=s.text;e.style.background=`var(--${s.type}b)`;e.title=`${EN[s.type]} (${KO[s.type]})`;scan.append(e)}
+ const box=$('rScores');box.textContent='';
+ for(const k of K){
+  const v=r.scores[k];const c=document.createElement('div');c.className='card s';
+  c.innerHTML=`<div class="h"><i style="background:${TILE[k]}">${k}</i>${EN[k]} · ${KO[k]}</div><div class="n" style="color:var(--${k})"><span></span><small>점</small></div><div class="bar"><div style="width:0;background:var(--${k})"></div></div><p></p>`;
+  c.querySelector('.n span').textContent=v.score;c.querySelector('p').textContent=v.comment;box.append(c);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{c.querySelector('.bar div').style.width=v.score+'%'}));
+ }
+ const total=Math.round(K.reduce((a,k)=>a+r.scores[k].score,0)/4);last.total=total;
+ $('rTotal').textContent=total;ring(total);$('rGrade').textContent='· '+grade(total);
+ $('rSummary').textContent=r.summary;
+ const tl=$('rTips');tl.textContent='';for(const t of r.tips){const li=document.createElement('li');li.textContent=t;tl.append(li)}
+ $('rBetter').textContent=r.improved;
+ $('vIn').hidden=true;$('vOut').hidden=false;window.scrollTo({top:0,behavior:'smooth'});
+}
+
+async function analyze(e){
+ e.preventDefault();
+ const text=$('prompt').value.trim();$('err').textContent='';
+ if(!text){$('err').textContent='프롬프트를 먼저 입력해 주세요.';$('prompt').focus();return}
+ const id=$('sid').value.trim(),name=$('sname').value.trim();
+ try{localStorage.setItem('pctf-who',JSON.stringify({id,name}))}catch(_){}
+ const who=[id,name].filter(Boolean).join(' ')||'이름 없음';
+ const go=$('go');go.disabled=true;go.textContent=API?'AI가 프롬프트를 읽는 중…':'분석 중…';
+ let r=null,mode='ai';
+ if(API){
+  try{r=normalize(await callAI(text),text)}
+  catch(err){
+   const st=err&&err.status;
+   if(st===429){$('err').textContent='지금 AI 요청이 많아요. 잠시 뒤에 다시 눌러 주세요.';go.disabled=false;go.textContent='프롬프트 분석하기';return}
+   $('err').textContent='AI 분석에 실패해 간이 분석으로 보여 줘요.';
+   r=null;
+  }
+ }
+ if(!r){r=local(text);mode='local'}
+ go.disabled=false;go.textContent='프롬프트 분석하기';
+ render(r,text,mode,who);
+}
+$('form').addEventListener('submit',analyze);
+
+function col(v){const e=document.createElement('i');e.style.color=`var(${v})`;document.body.append(e);const c=getComputedStyle(e).color;e.remove();return c}
+function ring(v){const c=$('rRing'),x=c.getContext('2d');x.clearRect(0,0,300,300);x.lineWidth=32;x.lineCap='round';
+ x.strokeStyle=col('--Ob');x.beginPath();x.arc(150,150,134,0,Math.PI*2);x.stroke();
+ if(v>0){x.strokeStyle=col('--acc');x.beginPath();x.arc(150,150,134,-Math.PI/2,-Math.PI/2+Math.PI*2*v/100);x.stroke()}}
+
+$('saveImg').addEventListener('click',async e=>{
+ const b=e.currentTarget,o=b.textContent;if(!last||!window.html2canvas){b.textContent='저장할 수 없어요';setTimeout(()=>b.textContent=o,1600);return}
+ b.disabled=true;b.textContent='이미지 만드는 중…';
+ try{
+  const V=$('vOut');V.style.padding='28px';V.style.background=getComputedStyle(document.body).backgroundColor;
+  let cv;try{cv=await html2canvas(V,{scale:2,backgroundColor:getComputedStyle(document.body).backgroundColor,ignoreElements:el=>el.tagName==='BUTTON'||el.classList?.contains('acts')})}finally{V.style.padding='';V.style.background=''}
+  const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
+  const d=new Date(),stamp=`${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}`;
+  const who=last.who.replace(/[^0-9A-Za-z가-힣]+/g,'_').replace(/^_|_$/g,'')||'student';
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`프롬프트분석_${who}_${stamp}.png`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  b.textContent='저장했어요';
+ }catch(err){b.textContent='저장하지 않았어요'}
+ b.disabled=false;setTimeout(()=>b.textContent=o,1800);
+});
+$('back').addEventListener('click',()=>{$('err').textContent='';$('vOut').hidden=true;$('vIn').hidden=false;$('prompt').focus()});
+$('useBetter').addEventListener('click',()=>{if(!last)return;$('prompt').value=last.r.improved;$('prompt').dispatchEvent(new Event('input',{bubbles:true}));$('vOut').hidden=true;$('vIn').hidden=false;$('prompt').focus()});
+
+async function copy(t,btn){const o=btn.textContent;try{await navigator.clipboard.writeText(t);btn.textContent='복사했어요'}catch(_){btn.textContent='복사할 수 없어요'}setTimeout(()=>btn.textContent=o,1600)}
+$('copyBetter').addEventListener('click',e=>last&&copy(last.r.improved,e.currentTarget));
+$('copyAll').addEventListener('click',e=>{if(!last)return;const r=last.r;
+ copy(`[프롬프트 분석 리포트] ${last.who} · ${last.time}\n\n내 프롬프트:\n${last.text}\n\n`+K.map(k=>`${EN[k]}(${KO[k]}) ${r.scores[k].score}점 - ${r.scores[k].comment}`).join('\n')+`\n\n종합 ${last.total}점: ${r.summary}\n`+r.tips.map(t=>'- '+t).join('\n')+`\n\n개선 예시:\n${r.improved}`,e.currentTarget)});
+}
+</script>
+</body></html>
